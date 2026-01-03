@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"play-golang/internal/config"
 	"regexp"
 	"strconv"
 	"strings"
@@ -50,8 +51,8 @@ func DiscoverTasks() ([]Task, error) {
 		targetYearInt := srcYearInt + 1
 
 		tasks = append(tasks, Task{
-			SourceSuffix: suffix + ".xlsx",
-			TargetSuffix: fmt.Sprintf("%02d.xlsx", targetYearInt),
+			SourceSuffix: suffix + config.ExtensionXLSX,
+			TargetSuffix: fmt.Sprintf("%02d%s", targetYearInt, config.ExtensionXLSX),
 			TargetYear:   fmt.Sprintf("20%02d", targetYearInt),
 			SourceYear:   fmt.Sprintf("20%02d", srcYearInt),
 			Files:        groupFiles,

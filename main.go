@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
-
+	"play-golang/internal/config"
 	"play-golang/internal/migrate"
 	"play-golang/internal/processor"
+	"strings"
 )
 
 func main() {
@@ -43,11 +43,11 @@ func main() {
 			fmt.Printf("\n--- Step 2: Processing %s ---\n", newName)
 
 			var err error
-			if strings.Contains(newName, "нарахування") {
+			if strings.Contains(newName, config.PrefixNarahuvannya) {
 				err = processor.ProcessNarahuvannya(filePath, task.SourceYear, task.TargetYear)
-			} else if strings.Contains(newName, "відомість") {
+			} else if strings.Contains(newName, config.PrefixVidomist) {
 				err = processor.ProcessVidomist(filePath, task.SourceYear, task.TargetYear)
-			} else if strings.Contains(newName, "нборжники") {
+			} else if strings.Contains(newName, config.PrefixBorzhnyky) {
 				err = processor.ProcessBorzhnyky(filePath, task.SourceYear, task.TargetYear)
 			}
 

@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"io"
 	"os"
+	"play-golang/internal/config"
 	"strings"
 )
 
@@ -45,8 +46,8 @@ func ProcessBorzhnyky(filePath, sourceYear, targetYear string) error {
 
 		if file.Name == "xl/externalLinks/_rels/externalLink1.xml.rels" {
 			content, _ := io.ReadAll(fileReader)
-			srcLink := "нарахування" + srcSuffix
-			dstLink := "нарахування" + dstSuffix
+			srcLink := config.PrefixNarahuvannya + srcSuffix
+			dstLink := config.PrefixNarahuvannya + dstSuffix
 			newContent := strings.Replace(string(content), srcLink, dstLink, -1)
 			io.Copy(fileWriter, bytes.NewReader([]byte(newContent)))
 			modified = true

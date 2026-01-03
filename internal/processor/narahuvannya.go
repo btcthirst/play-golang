@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"play-golang/internal/config"
 	"play-golang/internal/excel"
 
 	"github.com/xuri/excelize/v2"
@@ -17,14 +18,12 @@ func ProcessNarahuvannya(filePath, sourceYear, targetYear string) error {
 	}
 	defer f.Close()
 
-	months := []string{"січень", "лютий", "березень", "квітень", "травень", "червень", "липень", "серпень", "вересень", "жовтень", "листопад", "грудень"}
-
-	for i, month := range months {
+	for i, month := range config.Months {
 		fmt.Printf("Processing sheet: %s\n", month)
 
 		// Data copying/referencing logic
-		if month == "січень" {
-			for r := 7; r <= 221; r++ {
+		if month == config.SheetSichen {
+			for r := config.StartRowData; r <= config.EndRowNarahuvannya; r++ {
 				// B -> B
 				cellB := fmt.Sprintf("B%d", r)
 				excel.CopyCell(f, "грудень", cellB, month, cellB)
@@ -38,8 +37,8 @@ func ProcessNarahuvannya(filePath, sourceYear, targetYear string) error {
 				excel.CopyCell(f, "грудень", cellQ, month, cellE)
 			}
 		} else {
-			prevMonth := months[i-1]
-			for r := 7; r <= 221; r++ {
+			prevMonth := config.Months[i-1]
+			for r := config.StartRowData; r <= config.EndRowNarahuvannya; r++ {
 				cell := fmt.Sprintf("B%d", r)
 				f.SetCellFormula(month, cell, fmt.Sprintf("'%s'!%s", prevMonth, cell))
 			}
@@ -47,7 +46,7 @@ func ProcessNarahuvannya(filePath, sourceYear, targetYear string) error {
 
 		// Clear columns K, L, M, O
 		colsToClear := []string{"K", "L", "M", "O"}
-		for r := 7; r <= 221; r++ {
+		for r := config.StartRowData; r <= config.EndRowNarahuvannya; r++ {
 			for _, col := range colsToClear {
 				cell := fmt.Sprintf("%s%d", col, r)
 				f.SetCellValue(month, cell, nil)
@@ -55,7 +54,7 @@ func ProcessNarahuvannya(filePath, sourceYear, targetYear string) error {
 		}
 
 		// Update year in headers
-		for r := 1; r <= 5; r++ {
+		for r := config.HeaderRowStart; r <= config.HeaderRowEnd; r++ {
 			cells, _ := f.GetRows(month)
 			if r <= len(cells) {
 				for c, val := range cells[r-1] {
@@ -69,7 +68,7 @@ func ProcessNarahuvannya(filePath, sourceYear, targetYear string) error {
 	}
 
 	// Update "Лист1"
-	sheet1 := "Лист1"
+	sheet1 := config.SheetList1
 	rows, _ := f.GetRows(sheet1)
 	for r, row := range rows {
 		for c, col := range row {

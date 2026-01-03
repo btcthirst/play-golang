@@ -2,6 +2,7 @@ package processor
 
 import (
 	"fmt"
+	"play-golang/internal/config"
 	"strings"
 
 	"github.com/xuri/excelize/v2"
@@ -15,16 +16,13 @@ func ProcessVidomist(filePath, sourceYear, targetYear string) error {
 	}
 	defer f.Close()
 
-	months := []string{"січень", "лютий", "березень", "квітень", "травень", "червень", "лип", "Серп", "верес", "жовт", "Листоп", "Груд"}
-	monthNamesFull := []string{"січень", "лютий", "березень", "квітень", "травень", "червень", "липень", "серпень", "вересень", "жовтень", "листопад", "грудень"}
-
 	sheetList := f.GetSheetList()
 	sheetMap := make(map[string]bool)
 	for _, s := range sheetList {
 		sheetMap[s] = true
 	}
 
-	for i, month := range months {
+	for i, month := range config.Months {
 		if !sheetMap[month] {
 			fmt.Printf("Skipping missing sheet: %s\n", month)
 			continue
@@ -32,10 +30,10 @@ func ProcessVidomist(filePath, sourceYear, targetYear string) error {
 		fmt.Printf("Processing sheet: %s\n", month)
 
 		// 1. Update S1 in "січень"
-		if month == "січень" {
-			val, _ := f.GetCellValue(month, "S1")
+		if month == config.SheetSichen {
+			val, _ := f.GetCellValue(month, config.CellYearLocation)
 			if strings.Contains(val, sourceYear) {
-				f.SetCellValue(month, "S1", strings.Replace(val, sourceYear, targetYear, -1))
+				f.SetCellValue(month, config.CellYearLocation, strings.Replace(val, sourceYear, targetYear, -1))
 			}
 		}
 
@@ -62,7 +60,7 @@ func ProcessVidomist(filePath, sourceYear, targetYear string) error {
 
 		// 3. Clear data while preserving formulas
 		totalRow := -1
-		for r := 7; r <= len(rows); r++ {
+		for r := config.StartRowData; r <= len(rows); r++ {
 			cellD := fmt.Sprintf("D%d", r)
 			formulaD, _ := f.GetCellFormula(month, cellD)
 			cellF := fmt.Sprintf("F%d", r)
@@ -76,7 +74,7 @@ func ProcessVidomist(filePath, sourceYear, targetYear string) error {
 
 		if totalRow != -1 {
 			colsToClear := []string{"A", "B", "C", "D", "G", "H", "I", "J", "K", "L"}
-			for r := 7; r < totalRow; r++ {
+			for r := config.StartRowData; r < totalRow; r++ {
 				for _, col := range colsToClear {
 					cell := fmt.Sprintf("%s%d", col, r)
 					formula, _ := f.GetCellFormula(month, cell)
@@ -88,15 +86,15 @@ func ProcessVidomist(filePath, sourceYear, targetYear string) error {
 		}
 
 		// 4. Update Balance Labels
-		headerCell := "A4"
-		if month == "січень" {
+		headerCell := config.CellBalanceHeader
+		if month == config.SheetSichen {
 			f.SetCellValue(month, headerCell, fmt.Sprintf("Сальдо на 01.01.%sр", targetYear))
 		} else {
-			prevMonthName := monthNamesFull[i-1]
+			prevMonthName := config.MonthNamesFull[i-1]
 			f.SetCellValue(month, headerCell, fmt.Sprintf("Сальдо на %s %sр", prevMonthName, targetYear))
 		}
 
-		currentMonthName := monthNamesFull[i]
+		currentMonthName := config.MonthNamesFull[i]
 		for r := totalRow; r <= totalRow+5 && r <= len(rows); r++ {
 			cellE := fmt.Sprintf("E%d", r)
 			valE, _ := f.GetCellValue(month, cellE)
