@@ -1,15 +1,19 @@
-.PHONY: migrate modify all verify find-commas diagnose-comma inspect-styles help
+.PHONY: migrate modify modify-vidomist all verify find-commas diagnose-comma inspect-styles help
 
 # Default target
-all: migrate modify
+all: migrate modify modify-vidomist
 
 ## migrate: Run the year migration script (copies files to 2024 folder)
 migrate:
 	go run migrate_year.go
 
-## modify: Run the Excel modification script (transfers data and clears columns)
+## modify: Run the Excel modification script for нарахування24.xlsx
 modify:
 	go run modify_excel.go
+
+## modify-vidomist: Run the Excel modification script for відомість по 311-24.xlsx
+modify-vidomist:
+	go run modify_vidomist.go
 
 ## verify: Run the verification script to check modifications
 verify:
