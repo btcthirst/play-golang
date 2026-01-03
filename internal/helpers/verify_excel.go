@@ -36,6 +36,13 @@ func main() {
 	fmt.Printf("O7 (Сплачено): '%s'\n", o7)
 	fmt.Printf("D7 Style ID: %d\n", styleID)
 
+	// Check row 221
+	fmt.Println("\nSheet: січень, Row 221")
+	b221, _ := f.GetCellValue("січень", "B221")
+	d221, _ := f.GetCellValue("січень", "D221")
+	fmt.Printf("B221 (ПІБ): %s\n", b221)
+	fmt.Printf("D221 (Д-Т): %s\n", d221)
+
 	// Check February
 	fmt.Println("\nSheet: лютий")
 	formula, _ := f.GetCellFormula("лютий", "B7")
