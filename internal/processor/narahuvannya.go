@@ -9,8 +9,8 @@ import (
 	"github.com/xuri/excelize/v2"
 )
 
-// ProcessNarahuvannya handles modifications for нарахування24.xlsx.
-func ProcessNarahuvannya(filePath string) error {
+// ProcessNarahuvannya handles modifications for нарахуванняXX.xlsx.
+func ProcessNarahuvannya(filePath, sourceYear, targetYear string) error {
 	f, err := excelize.OpenFile(filePath)
 	if err != nil {
 		return err
@@ -56,14 +56,12 @@ func ProcessNarahuvannya(filePath string) error {
 
 		// Update year in headers
 		for r := 1; r <= 5; r++ {
-			row, _ := f.GetRowOutlineLevel(month, r)
-			_ = row // unused
 			cells, _ := f.GetRows(month)
 			if r <= len(cells) {
 				for c, val := range cells[r-1] {
-					if strings.Contains(val, "2023") {
+					if strings.Contains(val, sourceYear) {
 						cellName, _ := excelize.CoordinatesToCellName(c+1, r)
-						f.SetCellValue(month, cellName, strings.Replace(val, "2023", "2024", -1))
+						f.SetCellValue(month, cellName, strings.Replace(val, sourceYear, targetYear, -1))
 					}
 				}
 			}
@@ -75,9 +73,9 @@ func ProcessNarahuvannya(filePath string) error {
 	rows, _ := f.GetRows(sheet1)
 	for r, row := range rows {
 		for c, col := range row {
-			if strings.Contains(col, "2023") {
+			if strings.Contains(col, sourceYear) {
 				cell, _ := excelize.CoordinatesToCellName(c+1, r+1)
-				f.SetCellValue(sheet1, cell, strings.Replace(col, "2023", "2024", -1))
+				f.SetCellValue(sheet1, cell, strings.Replace(col, sourceYear, targetYear, -1))
 			}
 		}
 	}

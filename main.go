@@ -3,43 +3,61 @@ package main
 import (
 	"fmt"
 	"os"
+	"path/filepath"
+	"strings"
 
 	"play-golang/internal/migrate"
 	"play-golang/internal/processor"
 )
 
 func main() {
-	targetYear := "2024"
-	// 1. Migrate files
-	fmt.Println("\n--- Step 1: Migrating files ---")
-	if err := migrate.Run(targetYear); err != nil {
-		fmt.Printf("Migration error: %v\n", err)
+	fmt.Println("=== Starting Universal Excel Migration and Modification Process ===")
+
+	// 1. Discover tasks based on files in current directory
+	tasks, err := migrate.DiscoverTasks()
+	if err != nil {
+		fmt.Printf("Error discovering tasks: %v\n", err)
 		os.Exit(1)
 	}
 
-	// 2. Process нарахування24.xlsx
-	fmt.Println("\n--- Step 2: Processing нарахування24.xlsx ---")
-	if err := processor.ProcessNarahuvannya("2024/нарахування24.xlsx"); err != nil {
-		fmt.Printf("Error processing нарахування24.xlsx: %v\n", err)
-	} else {
-		fmt.Println("Successfully processed нарахування24.xlsx")
+	if len(tasks) == 0 {
+		fmt.Println("No Excel files matching *XX.xlsx found in the current directory.")
+		return
 	}
 
-	// 3. Process відомість по 311-24.xlsx
-	fmt.Println("\n--- Step 3: Processing відомість по 311-24.xlsx ---")
-	if err := processor.ProcessVidomist("2024/відомість по 311-24.xlsx"); err != nil {
-		fmt.Printf("Error processing відомість по 311-24.xlsx: %v\n", err)
-	} else {
-		fmt.Println("Successfully processed відомість по 311-24.xlsx")
+	for _, task := range tasks {
+		fmt.Printf("\n>>> Processing Task: %s -> %s <<<\n", task.SourceYear, task.TargetYear)
+
+		// 2. Migrate files
+		fmt.Printf("\n--- Step 1: Migrating files for %s ---\n", task.TargetYear)
+		if err := migrate.RunTask(task); err != nil {
+			fmt.Printf("Migration error for %s: %v\n", task.TargetYear, err)
+			continue
+		}
+
+		// 3. Process each migrated file
+		for _, file := range task.Files {
+			newName := strings.TrimSuffix(file, task.SourceSuffix) + task.TargetSuffix
+			filePath := filepath.Join(task.TargetYear, newName)
+
+			fmt.Printf("\n--- Step 2: Processing %s ---\n", newName)
+
+			var err error
+			if strings.Contains(newName, "нарахування") {
+				err = processor.ProcessNarahuvannya(filePath, task.SourceYear, task.TargetYear)
+			} else if strings.Contains(newName, "відомість") {
+				err = processor.ProcessVidomist(filePath, task.SourceYear, task.TargetYear)
+			} else if strings.Contains(newName, "нборжники") {
+				err = processor.ProcessBorzhnyky(filePath, task.SourceYear, task.TargetYear)
+			}
+
+			if err != nil {
+				fmt.Printf("Error processing %s: %v\n", newName, err)
+			} else {
+				fmt.Printf("Successfully processed %s\n", newName)
+			}
+		}
 	}
 
-	// 4. Process нборжники24.xlsx
-	fmt.Println("\n--- Step 4: Processing нборжники24.xlsx ---")
-	if err := processor.ProcessBorzhnyky("2024/нборжники24.xlsx"); err != nil {
-		fmt.Printf("Error processing нборжники24.xlsx: %v\n", err)
-	} else {
-		fmt.Println("Successfully processed нборжники24.xlsx")
-	}
-
-	fmt.Println("\n=== Process Completed ===")
+	fmt.Println("\n=== All Processes Completed ===")
 }

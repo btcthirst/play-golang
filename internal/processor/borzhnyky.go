@@ -8,9 +8,13 @@ import (
 	"strings"
 )
 
-// ProcessBorzhnyky handles modifications for нборжники24.xlsx.
-func ProcessBorzhnyky(filePath string) error {
+// ProcessBorzhnyky handles modifications for нборжникиXX.xlsx.
+func ProcessBorzhnyky(filePath, sourceYear, targetYear string) error {
 	dstPath := filePath + ".tmp"
+
+	// Get 2-digit years for filename replacement
+	srcSuffix := sourceYear[2:] + ".xlsx"
+	dstSuffix := targetYear[2:] + ".xlsx"
 
 	read, err := zip.OpenReader(filePath)
 	if err != nil {
@@ -41,7 +45,9 @@ func ProcessBorzhnyky(filePath string) error {
 
 		if file.Name == "xl/externalLinks/_rels/externalLink1.xml.rels" {
 			content, _ := io.ReadAll(fileReader)
-			newContent := strings.Replace(string(content), "нарахування23.xlsx", "нарахування24.xlsx", -1)
+			srcLink := "нарахування" + srcSuffix
+			dstLink := "нарахування" + dstSuffix
+			newContent := strings.Replace(string(content), srcLink, dstLink, -1)
 			io.Copy(fileWriter, bytes.NewReader([]byte(newContent)))
 			modified = true
 		} else {

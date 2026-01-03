@@ -5,56 +5,88 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 )
 
-// Run handles the migration of files from the root to the target year directory.
-func Run(targetYear string) error {
-	sourceSuffix := "23.xlsx"
-	targetSuffix := "24.xlsx"
+// Task represents a migration and processing job for a specific year.
+type Task struct {
+	SourceSuffix string   // e.g., "23.xlsx"
+	TargetSuffix string   // e.g., "24.xlsx"
+	TargetYear   string   // e.g., "2024"
+	SourceYear   string   // e.g., "2023"
+	Files        []string // Original filenames
+}
 
-	if _, err := os.Stat(targetYear); os.IsNotExist(err) {
-		err := os.Mkdir(targetYear, 0755)
-		if err != nil {
-			return fmt.Errorf("error creating directory %s: %v", targetYear, err)
-		}
-		fmt.Printf("Created directory: %s\n", targetYear)
-	}
-
+// DiscoverTasks scans the current directory for files matching *XX.xlsx and groups them.
+func DiscoverTasks() ([]Task, error) {
 	files, err := os.ReadDir(".")
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	migratedCount := 0
+	groups := make(map[string][]string)
+	re := regexp.MustCompile(`(\d{2})\.xlsx$`)
+
 	for _, file := range files {
 		if file.IsDir() {
 			continue
 		}
-
 		name := file.Name()
-		if strings.HasSuffix(name, sourceSuffix) {
-			newName := strings.TrimSuffix(name, sourceSuffix) + targetSuffix
-			src := name
-			dst := filepath.Join(targetYear, newName)
-
-			if _, err := os.Stat(dst); err == nil {
-				fmt.Printf("File %s already exists in %s, skipping.\n", newName, targetYear)
-				continue
-			}
-
-			err := copyFile(src, dst)
-			if err != nil {
-				fmt.Printf("Error copying %s to %s: %v\n", src, dst, err)
-				continue
-			}
-			fmt.Printf("Migrated: %s -> %s\n", src, dst)
-			migratedCount++
+		match := re.FindStringSubmatch(name)
+		if len(match) == 2 {
+			suffix := match[1]
+			groups[suffix] = append(groups[suffix], name)
 		}
 	}
 
-	if migratedCount == 0 {
-		fmt.Println("No files matching *23.xlsx found for migration.")
+	var tasks []Task
+	for suffix, groupFiles := range groups {
+		srcYearInt, _ := strconv.Atoi(suffix)
+		if srcYearInt < 0 {
+			continue
+		}
+		targetYearInt := srcYearInt + 1
+
+		tasks = append(tasks, Task{
+			SourceSuffix: suffix + ".xlsx",
+			TargetSuffix: fmt.Sprintf("%02d.xlsx", targetYearInt),
+			TargetYear:   fmt.Sprintf("20%02d", targetYearInt),
+			SourceYear:   fmt.Sprintf("20%02d", srcYearInt),
+			Files:        groupFiles,
+		})
+	}
+
+	return tasks, nil
+}
+
+// RunTask handles the migration of files for a specific task.
+func RunTask(task Task) error {
+	if _, err := os.Stat(task.TargetYear); os.IsNotExist(err) {
+		err := os.Mkdir(task.TargetYear, 0755)
+		if err != nil {
+			return fmt.Errorf("error creating directory %s: %v", task.TargetYear, err)
+		}
+		fmt.Printf("Created directory: %s\n", task.TargetYear)
+	}
+
+	for _, file := range task.Files {
+		newName := strings.TrimSuffix(file, task.SourceSuffix) + task.TargetSuffix
+		src := file
+		dst := filepath.Join(task.TargetYear, newName)
+
+		if _, err := os.Stat(dst); err == nil {
+			fmt.Printf("File %s already exists in %s, skipping.\n", newName, task.TargetYear)
+			continue
+		}
+
+		err := copyFile(src, dst)
+		if err != nil {
+			fmt.Printf("Error copying %s to %s: %v\n", src, dst, err)
+			continue
+		}
+		fmt.Printf("Migrated: %s -> %s\n", src, dst)
 	}
 	return nil
 }

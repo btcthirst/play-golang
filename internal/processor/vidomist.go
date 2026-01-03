@@ -7,8 +7,8 @@ import (
 	"github.com/xuri/excelize/v2"
 )
 
-// ProcessVidomist handles modifications for відомість по 311-24.xlsx.
-func ProcessVidomist(filePath string) error {
+// ProcessVidomist handles modifications for відомість по 311-XX.xlsx.
+func ProcessVidomist(filePath, sourceYear, targetYear string) error {
 	f, err := excelize.OpenFile(filePath)
 	if err != nil {
 		return err
@@ -34,8 +34,8 @@ func ProcessVidomist(filePath string) error {
 		// 1. Update S1 in "січень"
 		if month == "січень" {
 			val, _ := f.GetCellValue(month, "S1")
-			if strings.Contains(val, "2023") {
-				f.SetCellValue(month, "S1", strings.Replace(val, "2023", "2024", -1))
+			if strings.Contains(val, sourceYear) {
+				f.SetCellValue(month, "S1", strings.Replace(val, sourceYear, targetYear, -1))
 			}
 		}
 
@@ -48,13 +48,13 @@ func ProcessVidomist(filePath string) error {
 
 		for r, row := range rows {
 			for c, col := range row {
-				if strings.Contains(col, "2023") {
+				if strings.Contains(col, sourceYear) {
 					cell, _ := excelize.CoordinatesToCellName(c+1, r+1)
 					formula, _ := f.GetCellFormula(month, cell)
 					if formula != "" {
-						f.SetCellFormula(month, cell, strings.Replace(formula, "2023", "2024", -1))
+						f.SetCellFormula(month, cell, strings.Replace(formula, sourceYear, targetYear, -1))
 					} else {
-						f.SetCellValue(month, cell, strings.Replace(col, "2023", "2024", -1))
+						f.SetCellValue(month, cell, strings.Replace(col, sourceYear, targetYear, -1))
 					}
 				}
 			}
@@ -90,10 +90,10 @@ func ProcessVidomist(filePath string) error {
 		// 4. Update Balance Labels
 		headerCell := "A4"
 		if month == "січень" {
-			f.SetCellValue(month, headerCell, "Сальдо на 01.01.2024р")
+			f.SetCellValue(month, headerCell, fmt.Sprintf("Сальдо на 01.01.%sр", targetYear))
 		} else {
 			prevMonthName := monthNamesFull[i-1]
-			f.SetCellValue(month, headerCell, fmt.Sprintf("Сальдо на %s 2024р", prevMonthName))
+			f.SetCellValue(month, headerCell, fmt.Sprintf("Сальдо на %s %sр", prevMonthName, targetYear))
 		}
 
 		currentMonthName := monthNamesFull[i]
@@ -101,7 +101,7 @@ func ProcessVidomist(filePath string) error {
 			cellE := fmt.Sprintf("E%d", r)
 			valE, _ := f.GetCellValue(month, cellE)
 			if strings.Contains(valE, "Сальдо на") {
-				f.SetCellValue(month, cellE, fmt.Sprintf("Сальдо на %s 2024р", currentMonthName))
+				f.SetCellValue(month, cellE, fmt.Sprintf("Сальдо на %s %sр", currentMonthName, targetYear))
 				break
 			}
 		}
