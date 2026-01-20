@@ -16,9 +16,10 @@ func CopyCell(f *excelize.File, srcSheet, srcCell, dstSheet, dstCell string) err
 	}
 
 	styleID, err := f.GetCellStyle(srcSheet, srcCell)
-	if err == nil {
-		f.SetCellStyle(dstSheet, dstCell, dstCell, styleID)
+	if err != nil {
+		return err
 	}
+	f.SetCellStyle(dstSheet, dstCell, dstCell, styleID)
 
 	// Clean and parse numeric values
 	cleanVal := strings.TrimSpace(val)

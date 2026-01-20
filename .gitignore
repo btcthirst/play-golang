@@ -32,9 +32,10 @@ go.work.sum
 # .vscode/
 
 # Excel working files
-2024
-відомість по 311-23.xlsx
-нарахування23.xlsx
-нборжники23.xlsx
+# 2024
+# відомість по 311-23.xlsx
+# нарахування23.xlsx
+# нборжники23.xlsx
 
-excel-tool
+# excel-tool
+internal/helpers
